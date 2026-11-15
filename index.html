@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDP Book Builder</title>
+<meta name="description" content="Turn approved coloring and activity pages into a print-ready Amazon KDP paperback interior and full-wrap cover. Runs entirely in your browser.">
+<style>
+@font-face{font-family:Poppins;src:url(Poppins-Regular.ttf)}
+@font-face{font-family:Poppins;font-weight:700;src:url(Poppins-Bold.ttf)}
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2433;--muted:#5d6577;--line:#e2ddd2;--accent:#1f4fd1;--accent-ink:#fff;--ok:#18794e;--warn:#b54708;--bad:#c4320a;--chip:#eef2fb}
+@media (prefers-color-scheme:dark){:root{--bg:#14161b;--card:#1d2028;--ink:#eceef3;--muted:#a3a9b8;--line:#2e323d;--accent:#7aa2ff;--accent-ink:#0d1020;--ok:#4cc38a;--warn:#f5a524;--bad:#ff7a59;--chip:#252a36}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif}
+header{padding:28px 16px 8px;max-width:980px;margin:auto}
+h1{font-size:28px;margin:0 0 4px}
+header p{margin:0;color:var(--muted)}
+main{max-width:980px;margin:auto;padding:8px 16px 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:16px 0}
+h2{font-size:18px;margin:0 0 4px;display:flex;gap:10px;align-items:center}
+h2 .n{background:var(--accent);color:var(--accent-ink);border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;font-size:14px;flex:none}
+.hint{color:var(--muted);font-size:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:4px}
+input[type=text],select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:90px;resize:vertical}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:8px}
+.check input{margin-top:5px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;cursor:pointer;color:var(--muted)}
+.drop.over{border-color:var(--accent);background:var(--chip)}
+.drop strong{color:var(--ink)}
+.list{list-style:none;margin:10px 0 0;padding:0;max-height:260px;overflow:auto}
+.list li{display:flex;gap:8px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);font-size:13px}
+.list li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 7px;cursor:pointer;font:inherit}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:12px 20px;font:700 16px Poppins,sans-serif;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:wait}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#log{white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:260px;overflow:auto;margin-top:12px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+#preview{max-width:100%;border:1px solid var(--line);border-radius:8px;margin-top:12px;display:none}
+.stats{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px}
+.stats b{display:block;font-size:20px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+.colorrow{display:flex;gap:8px;align-items:center}
+.colorrow input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-radius:8px;background:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>KDP Book Builder</h1>
+  <p>Upload your approved coloring and activity pages and your cover art. Get a print-ready Amazon KDP paperback interior PDF and full-wrap cover PDF. Everything runs in your browser. Your files never leave your computer.</p>
+</header>
+<main>
+
+<section>
+  <h2><span class="n">1</span>Book details</h2>
+  <p class="hint">These go on the title page, copyright page, cover and spine.</p>
+  <div class="grid">
+    <div><label for="title">Title</label><input type="text" id="title" placeholder="Jaxsen's World of Adventures"></div>
+    <div><label for="subtitle">Subtitle</label><input type="text" id="subtitle" value="A Coloring &amp; Activity Book"></div>
+    <div><label for="author">Author</label><input type="text" id="author" placeholder="Your name"></div>
+    <div><label for="year">Copyright year</label><input type="text" id="year"></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">2</span>Print settings</h2>
+  <p class="hint">Black-and-white interior, no bleed. These are the standard settings for coloring and activity books.</p>
+  <div class="grid">
+    <div><label for="trim">Trim size</label>
+      <select id="trim">
+        <option value="8.5x11" selected>8.5 × 11 in (most popular)</option>
+        <option value="8.25x11">8.25 × 11 in</option>
+        <option value="8x10">8 × 10 in</option>
+        <option value="7x10">7 × 10 in</option>
+        <option value="6x9">6 × 9 in</option>
+      </select></div>
+    <div><label for="paper">Paper</label>
+      <select id="paper"><option value="white" selected>White</option><option value="cream">Cream</option></select></div>
+    <div><label for="mix">Page mix</label>
+      <select id="mix">
+        <option value="2" selected>2 coloring pages, then 1 activity</option>
+        <option value="1">1 coloring page, then 1 activity</option>
+        <option value="3">3 coloring pages, then 1 activity</option>
+        <option value="0">All coloring first, then all activities</option>
+      </select></div>
+  </div>
+  <label class="check"><input type="checkbox" id="blankBacks" checked> Put a blank page behind every coloring and activity page (stops markers bleeding through)</label>
+  <label class="check"><input type="checkbox" id="skipBacks"> My PDF files already include blank backs (every 2nd page is blank). Skip them so they don't double up.</label>
+  <label class="check"><input type="checkbox" id="belongs" checked> Add a "This Book Belongs To" page</label>
+</section>
+
+<section>
+  <h2><span class="n">3</span>Interior pages</h2>
+  <p class="hint">PNG, JPG or PDF. Files are sorted by name (01, 02, 03…), and you can reorder them with the arrows. Use your approved artwork only. This tool never changes your art; it only sizes and places it.</p>
+  <div class="grid">
+    <div><label>Coloring pages</label><div class="drop" data-list="coloring"><strong>Drop files</strong> or click<br><small>images or PDFs</small></div><ul class="list" id="list-coloring"></ul></div>
+    <div><label>Activity pages</label><div class="drop" data-list="activity"><strong>Drop files</strong> or click<br><small>puzzles, mazes, word searches…</small></div><ul class="list" id="list-activity"></ul></div>
+    <div><label>Answer keys</label><div class="drop" data-list="keys"><strong>Drop files</strong> or click<br><small>go at the back of the book</small></div><ul class="list" id="list-keys"></ul></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="n">4</span>Cover</h2>
+  <p class="hint">Upload your approved front cover art. Taller-than-wide works best (for 8.5 × 11, about 2588 × 3375 px or bigger). For the back you can use your own back art or a solid color with your text.</p>
+  <div class="grid">
+    <div><label>Front cover art (required)</label><div class="drop" data-list="front"><strong>Drop image</strong> or click</div><ul class="list" id="list-front"></ul></div>
+    <div><label>Back cover art (optional)</label><div class="drop" data-list="back"><strong>Drop image</strong> or click</div><ul class="list" id="list-back"></ul></div>
+    <div>
+      <label for="backColor">Back / spine color</label>
+      <div class="colorrow"><input type="color" id="backColor" value="#1f4fa8"><input type="color" id="textColor" value="#ffffff" title="Text color"><small class="hint" style="margin:0">background · text</small></div>
+    </div>
+  </div>
+  <div class="grid" style="margin-top:12px">
+    <div><label for="blurb">Back cover description</label><textarea id="blurb" placeholder="Leave blank and the builder writes an honest one from what's inside your book."></textarea></div>
+    <div><label for="dedication">Dedication (optional)</label><textarea id="dedication" placeholder="For Jaxsen, may you always stay curious…"></textarea></div>
+  </div>
+  <label class="check"><input type="checkbox" id="spineText" checked> Put the title and author on the spine (only added when the book has 80+ pages, which is KDP's rule)</label>
+</section>
+
+<section>
+  <h2><span class="n">5</span>Build</h2>
+  <div class="row">
+    <button class="btn" id="build">Build my KDP files</button>
+    <button class="btn ghost" id="dlInterior" disabled>Download interior PDF</button>
+    <button class="btn ghost" id="dlCover" disabled>Download cover PDF</button>
+    <button class="btn ghost" id="dlReport" disabled>Download page map</button>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div id="log">Waiting for your files…</div>
+  <img id="preview" alt="Cover preview">
+</section>
+
+<section>
+  <h2>Upload to KDP</h2>
+  <p class="hint" style="margin:0">In KDP choose: Paperback · your trim size · <b>No bleed</b> · <b>Black &amp; white interior</b> on the paper you picked here · Matte or Glossy cover. Upload the interior PDF as the manuscript and the cover PDF under "Upload a cover you already have". Answer <b>Yes</b> to the AI-generated content question if AI made any of the art or text. Check every page in KDP's Print Previewer before you publish. If you add or remove pages later, build again, because the spine width changes.</p>
+</section>
+</main>
+<footer>KDP Book Builder · Built By You Academy · Runs 100% in your browser · Fonts: Poppins (SIL Open Font License)</footer>
+
+<script src="pdf-lib.min.js"></script>
+<script src="fontkit.umd.min.js"></script>
+<script>
+const {PDFDocument, rgb, degrees} = PDFLib;
+const $ = id => document.getElementById(id);
+$('year').value = new Date().getFullYear();
+const lists = {coloring: [], activity: [], keys: [], front: [], back: []};
+const single = {front: true, back: true};
+const natural = (a, b) => a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: 'base'});
+const okType = f => /\.(png|jpe?g|webp|pdf)$/i.test(f.name);
+
+function render(key) {
+  const ul = $('list-' + key); ul.innerHTML = '';
+  lists[key].forEach((f, i) => {
+    const li = document.createElement('li');
+    const s = document.createElement('span'); s.textContent = (i + 1) + '. ' + f.name; li.appendChild(s);
+    if (!single[key]) {
+      for (const [t, d] of [['↑', -1], ['↓', 1]]) {
+        const b = document.createElement('button'); b.textContent = t; b.title = d < 0 ? 'Move up' : 'Move down';
+        b.onclick = () => { const j = i + d; if (j < 0 || j >= lists[key].length) return; [lists[key][i], lists[key][j]] = [lists[key][j], lists[key][i]]; render(key); };
+        li.appendChild(b);
+      }
+    }
+    const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Remove';
+    x.onclick = () => { lists[key].splice(i, 1); render(key); }; li.appendChild(x);
+    ul.appendChild(li);
+  });
+}
+function addFiles(key, files) {
+  const good = [...files].filter(f => single[key] ? /\.(png|jpe?g|webp)$/i.test(f.name) : okType(f));
+  if (single[key]) lists[key] = good.slice(0, 1); else lists[key] = lists[key].concat(good).sort(natural);
+  render(key);
+}
+document.querySelectorAll('.drop').forEach(d => {
+  const key = d.dataset.list;
+  const inp = document.createElement('input'); inp.type = 'file'; inp.hidden = true; inp.multiple = !single[key];
+  inp.accept = single[key] ? 'image/png,image/jpeg,image/webp' : 'image/png,image/jpeg,image/webp,application/pdf';
+  inp.onchange = () => { addFiles(key, inp.files); inp.value = ''; };
+  d.after(inp);
+  d.onclick = () => inp.click();
+  d.ondragover = e => { e.preventDefault(); d.classList.add('over'); };
+  d.ondragleave = () => d.classList.remove('over');
+  d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); addFiles(key, e.dataTransfer.files); };
+});
+
+const logEl = $('log');
+function log(msg, cls) { const s = document.createElement('div'); if (cls) s.className = cls; s.textContent = msg; logEl.appendChild(s); logEl.scrollTop = logEl.scrollHeight; }
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+// ---------- KDP rules ----------
+const PT = 72;
+function gutterFor(pages) {
+  if (pages <= 150) return 0.375; if (pages <= 300) return 0.5; if (pages <= 500) return 0.625;
+  if (pages <= 700) return 0.75; return 0.875;
+}
+const OUTSIDE = 0.375; // KDP minimum is 0.25; we keep extra room
+
+async function readBytes(f) { return new Uint8Array(await f.arrayBuffer()); }
+
+async function imageToEmbeddable(f) {
+  const bytes = await readBytes(f);
+  if (/\.png$/i.test(f.name)) return {type: 'png', bytes};
+  if (/\.jpe?g$/i.test(f.name)) return {type: 'jpg', bytes};
+  // webp etc: convert to PNG via canvas
+  const bmp = await createImageBitmap(new Blob([bytes]));
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+  c.getContext('2d').drawImage(bmp, 0, 0);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return {type: 'png', bytes: new Uint8Array(await blob.arrayBuffer())};
+}
+
+// KDP rejects PDFs with fonts that aren't embedded. Many AI tools leave an unused
+// reference to the standard "Helvetica" font on every page. Point those references
+// at a font that IS embedded on the same page (no visible change).
+const {PDFName, PDFDict} = PDFLib;
+function isEmbedded(dict) {
+  const fd = dict.lookup(PDFName.of('FontDescriptor'));
+  if (fd instanceof PDFDict) return ['FontFile', 'FontFile2', 'FontFile3'].some(k => fd.has(PDFName.of(k)));
+  const desc = dict.lookup(PDFName.of('DescendantFonts'));
+  if (desc && desc.size && desc.size()) { const d0 = desc.lookup(0); return d0 instanceof PDFDict && isEmbedded(d0); }
+  return false;
+}
+function fixFonts(src, name) {
+  let fixed = 0, stuck = 0;
+  for (const page of src.getPages()) {
+    const res = page.node.Resources(); if (!res) continue;
+    const fonts = res.lookup(PDFName.of('Font')); if (!(fonts instanceof PDFDict)) continue;
+    const entries = fonts.entries();
+    const good = entries.find(([, ref]) => { const d = src.context.lookup(ref); return d instanceof PDFDict && isEmbedded(d); });
+    for (const [key, ref] of entries) {
+      const d = src.context.lookup(ref);
+      if (!(d instanceof PDFDict) || isEmbedded(d)) continue;
+      if (d.lookup(PDFName.of('Subtype')) === PDFName.of('Type3')) continue;
+      if (good) { fonts.set(key, good[1]); fixed++; } else stuck++;
+    }
+  }
+  if (stuck) log(`Warning: ${name} uses fonts that aren't embedded. KDP may reject it. Re-export that file with fonts embedded.`, 'warn');
+}
+
+// Expand a list of files into "units": one unit = one printed page of artwork
+async function expand(files, skipBacks) {
+  const units = [];
+  for (const f of files) {
+    if (/\.pdf$/i.test(f.name)) {
+      const src = await PDFDocument.load(await readBytes(f), {ignoreEncryption: true});
+      fixFonts(src, f.name);
+      const n = src.getPageCount();
+      for (let i = 0; i < n; i++) {
+        if (skipBacks && i % 2 === 1) continue;
+        units.push({kind: 'pdf', src, index: i, name: f.name + (n > 1 ? ` (page ${i + 1})` : '')});
+      }
+    } else {
+      units.push({kind: 'img', file: f, name: f.name});
+    }
+  }
+  return units;
+}
+
+// Fit (w,h) inside (bw,bh) keeping proportions
+function fit(w, h, bw, bh) { const s = Math.min(bw / w, bh / h); return {w: w * s, h: h * s, s}; }
+
+let outInterior = null, outCover = null, outReport = '';
+
+async function build() {
+  logEl.innerHTML = ''; $('stats').innerHTML = ''; $('preview').style.display = 'none';
+  ['dlInterior', 'dlCover', 'dlReport'].forEach(id => $(id).disabled = true);
+  const title = $('title').value.trim(), subtitle = $('subtitle').value.trim(), author = $('author').value.trim(), year = $('year').value.trim();
+  if (!title || !author) { log('Add a title and an author name first (step 1).', 'bad'); return; }
+  if (!lists.coloring.length && !lists.activity.length) { log('Add your interior pages first (step 3).', 'bad'); return; }
+  if (!lists.front.length) { log('Add your front cover art first (step 4).', 'bad'); return; }
+  $('build').disabled = true;
+  try {
+    const [TW, TH] = $('trim').value.split('x').map(Number);
+    const blank = $('blankBacks').checked, skipBacks = $('skipBacks').checked;
+    log('Reading your files…');
+    const coloring = await expand(lists.coloring, skipBacks);
+    const activity = await expand(lists.activity, skipBacks);
+    const keys = await expand(lists.keys, false);
+    log(`Found ${coloring.length} coloring pages, ${activity.length} activity pages, ${keys.length} answer-key pages.`, 'ok');
+
+    // ---- page map ----
+    const mix = Number($('mix').value);
+    const seq = [];
+    if (mix === 0) { coloring.forEach(u => seq.push(['Coloring', u])); activity.forEach(u => seq.push(['Activity', u])); }
+    else {
+      let c = 0, a = 0;
+      while (c < coloring.length || a < activity.length) {
+        for (let k = 0; k < mix && c < coloring.length; k++) seq.push(['Coloring', coloring[c++]]);
+        if (a < activity.length) seq.push(['Activity', activity[a++]]);
+        if (c >= coloring.length) while (a < activity.length) seq.push(['Activity', activity[a++]]);
+      }
+    }
+    const front = $('belongs').checked ? 4 : 2;
+    let pageCount = front + seq.length * (blank ? 2 : 1) + (keys.length ? 2 + keys.length : 0);
+    if (pageCount % 2) pageCount++;
+    if (pageCount < 24) pageCount = 24;
+    const gutter = gutterFor(pageCount);
+    log(`Book will be ${pageCount} pages → inside margin ${gutter}" , outside ${OUTSIDE}".`);
+
+    // ---- interior ----
+    const doc = await PDFDocument.create();
+    doc.registerFontkit(fontkit);
+    const fr = await (await fetch('Poppins-Regular.ttf')).arrayBuffer();
+    const fb = await (await fetch('Poppins-Bold.ttf')).arrayBuffer();
+    const fi = await (await fetch('Poppins-Italic.ttf')).arrayBuffer();
+    const R = await doc.embedFont(fr), B = await doc.embedFont(fb), I = await doc.embedFont(fi);
+    doc.setTitle(title); doc.setAuthor(author);
+    const W = TW * PT, H = TH * PT;
+    const black = rgb(0, 0, 0);
+    const center = (p, text, font, size, y) => { const w = font.widthOfTextAtSize(text, size); p.drawText(text, {x: (W - w) / 2, y, size, font, color: black}); };
+    const wrap = (text, font, size, maxW) => { const out = []; for (const para of text.split('\n')) { let line = ''; for (const word of para.split(/\s+/)) { const t = line ? line + ' ' + word : word; if (font.widthOfTextAtSize(t, size) > maxW && line) { out.push(line); line = word; } else line = t; } out.push(line); } return out; };
+    const fitSize = (text, font, size, maxW) => { while (font.widthOfTextAtSize(text, size) > maxW && size > 8) size -= 1; return size; };
+    const blankPage = () => doc.addPage([W, H]);
+    const map = [];
+    const box = pageNo => { // safe artwork box for a given 1-based page number
+      const odd = pageNo % 2 === 1;
+      const left = odd ? gutter : OUTSIDE, right = odd ? OUTSIDE : gutter;
+      return {x: left * PT, y: OUTSIDE * PT, w: (TW - left - right) * PT, h: (TH - 2 * OUTSIDE) * PT};
+    };
+    const lowRes = [];
+    async function place(unit) {
+      const p = doc.addPage([W, H]);
+      const b = box(doc.getPageCount());
+      if (unit.kind === 'pdf') {
+        const [emb] = await doc.embedPdf(unit.src, [unit.index]);
+        const f = fit(emb.width, emb.height, b.w, b.h);
+        p.drawPage(emb, {x: b.x + (b.w - f.w) / 2, y: b.y + (b.h - f.h) / 2, width: f.w, height: f.h});
+      } else {
+        const im = await imageToEmbeddable(unit.file);
+        const emb = im.type === 'png' ? await doc.embedPng(im.bytes) : await doc.embedJpg(im.bytes);
+        const f = fit(emb.width, emb.height, b.w, b.h);
+        const dpi = emb.width / (f.w / PT);
+        if (dpi < 295) lowRes.push(`${unit.name}: ${Math.round(dpi)} DPI`);
+        p.drawImage(emb, {x: b.x + (b.w - f.w) / 2, y: b.y + (b.h - f.h) / 2, width: f.w, height: f.h});
+      }
+      return doc.getPageCount();
+    }
+
+    // front matter
+    let p = doc.addPage([W, H]);
+    const maxW = W - 2 * PT;
+    let ts = fitSize(title.toUpperCase(), B, 44, maxW);
+    const tl = wrap(title.toUpperCase(), B, ts, maxW);
+    let y = H * 0.68;
+    tl.forEach(l => { center(p, l, B, ts, y); y -= ts * 1.25; });
+    p.drawLine({start: {x: W / 2 - 1.5 * PT, y: y + ts * 0.4}, end: {x: W / 2 + 1.5 * PT, y: y + ts * 0.4}, thickness: 2.5, color: black});
+    if (subtitle) center(p, subtitle, R, fitSize(subtitle, R, 20, maxW), y - 26);
+    center(p, author, B, 16, 1.4 * PT);
+    map.push('p1   Title page');
+    p = doc.addPage([W, H]);
+    const cr = [`${title}${subtitle ? ': ' + subtitle : ''}`, `Copyright © ${year} ${author}. All rights reserved.`, '', 'No part of this book may be reproduced, stored, or transmitted in any form or by any means without written permission from the author, except for brief quotations in reviews.', '', (blank ? 'Coloring pages are printed on one side only. ' : '') + (keys.length ? 'Answer keys are at the back of the book.' : '')];
+    y = 3.4 * PT;
+    for (const para of cr) { if (!para) { y -= 10; continue; } for (const l of wrap(para, R, 10, W - (gutter + OUTSIDE + 1) * PT)) { p.drawText(l, {x: OUTSIDE * PT + 0.5 * PT, y, size: 10, font: R, color: black}); y -= 15; } }
+    map.push('p2   Copyright page');
+    if ($('belongs').checked) {
+      p = doc.addPage([W, H]);
+      center(p, 'This Book Belongs To:', B, fitSize('This Book Belongs To:', B, 32, maxW), H - 2.6 * PT);
+      p.drawLine({start: {x: 1.5 * PT, y: H - 4 * PT}, end: {x: W - 1.5 * PT, y: H - 4 * PT}, thickness: 1.5, color: black});
+      p.drawRectangle({x: 1.25 * PT, y: 1.6 * PT, width: W - 2.5 * PT, height: H - 6.2 * PT, borderColor: black, borderWidth: 1.5});
+      center(p, 'Draw yourself here!', I, 14, H - 4.75 * PT);
+      map.push('p3   This Book Belongs To');
+      blankPage(); map.push('p4   (blank)');
+    }
+    // body
+    for (let i = 0; i < seq.length; i++) {
+      const [kind, u] = seq[i];
+      if (blank && doc.getPageCount() % 2 === 1) { blankPage(); }
+      const pg = await place(u);
+      map.push(`p${pg}   ${kind.padEnd(9)} ${u.name}`);
+      if (blank) blankPage();
+      if (i % 5 === 4) { log(`Placed ${i + 1} of ${seq.length} pages…`); await tick(); }
+    }
+    // answer keys
+    if (keys.length) {
+      if (doc.getPageCount() % 2 === 1) blankPage();
+      p = doc.addPage([W, H]);
+      center(p, 'ANSWER KEYS', B, fitSize('ANSWER KEYS', B, 44, maxW), H / 2 + 10);
+      center(p, 'No peeking until you have tried your best!', I, 14, H / 2 - 24);
+      map.push(`p${doc.getPageCount()}   Answer keys divider`);
+      blankPage();
+      for (const u of keys) { const pg = await place(u); map.push(`p${pg}   Answer key ${u.name}`); }
+    }
+    while (doc.getPageCount() % 2 || doc.getPageCount() < 24) blankPage();
+    const finalPages = doc.getPageCount();
+    if (gutterFor(finalPages) > gutter) log(`Note: final count ${finalPages} needs a bigger gutter. Click Build again.`, 'warn');
+    log('Saving interior PDF…'); await tick();
+    outInterior = await doc.save();
+    log(`Interior done: ${finalPages} pages, ${(outInterior.length / 1048576).toFixed(1)} MB.`, 'ok');
+    if (lowRes.length) { log('These images are under 300 DPI at print size and may print soft. Upscale them without changing the art:', 'warn'); lowRes.forEach(l => log('  • ' + l, 'warn')); }
+
+    // ---- cover ----
+    log('Building cover…'); await tick();
+    const spine = finalPages * ($('paper').value === 'cream' ? 0.0025 : 0.002252);
+    const bleed = 0.125, DPI = 300;
+    const CW = bleed * 2 + TW * 2 + spine, CH = TH + bleed * 2;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(CW * DPI); cv.height = Math.round(CH * DPI);
+    const g = cv.getContext('2d');
+    const px = v => v * DPI;
+    const panelW = px(bleed + TW), spineX = panelW, spineW = px(spine), frontX = panelW + spineW;
+    await document.fonts.load('700 40px Poppins'); await document.fonts.load('400 40px Poppins');
+    const bgCol = $('backColor').value, txCol = $('textColor').value;
+    g.fillStyle = bgCol; g.fillRect(0, 0, cv.width, cv.height);
+    const cover = async (file, x, w) => {
+      const bmp = await createImageBitmap(file);
+      const s = Math.max(w / bmp.width, cv.height / bmp.height); // fill panel (cover-crop, trims only edges)
+      const dw = bmp.width * s, dh = bmp.height * s;
+      g.save(); g.beginPath(); g.rect(x, 0, w, cv.height); g.clip();
+      g.drawImage(bmp, x + (w - dw) / 2, (cv.height - dh) / 2, dw, dh); g.restore();
+      return Math.min(bmp.width / (w / DPI), bmp.height / (cv.height / DPI));
+    };
+    const frontDpi = await cover(lists.front[0], frontX, cv.width - frontX);
+    if (frontDpi < 280) log(`Front cover art is about ${Math.round(frontDpi)} DPI at print size. For a sharp cover use about ${Math.round(px(TW + bleed))} × ${cv.height} px or upscale it.`, 'warn');
+    if (lists.back.length) {
+      const bd = await cover(lists.back[0], 0, panelW);
+      if (bd < 280) log(`Back cover art is about ${Math.round(bd)} DPI at print size.`, 'warn');
+    } else {
+      // text back cover
+      const safeL = px(bleed + 0.5), safeR = panelW - px(0.5), maxTW = safeR - safeL;
+      const wrapC = (text, font, maxw) => { g.font = font; const out = []; for (const para of text.split('\n')) { let line = ''; for (const w of para.split(/\s+/)) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxw && line) { out.push(line); line = w; } else line = t; } out.push(line); } return out; };
+      g.fillStyle = txCol; g.textAlign = 'center';
+      let yy = px(bleed + 0.9);
+      let hs = 130; g.font = `700 ${hs}px Poppins`; while (g.measureText(title).width > maxTW && hs > 50) { hs -= 4; g.font = `700 ${hs}px Poppins`; }
+      for (const l of wrapC(title, `700 ${hs}px Poppins`, maxTW)) { g.fillText(l, safeL + maxTW / 2, yy + hs); yy += hs * 1.2; }
+      yy += 40;
+      const parts = [];
+      if (coloring.length) parts.push(`${coloring.length} coloring pages`);
+      if (activity.length) parts.push(`${activity.length} activity pages`);
+      if (keys.length) parts.push('answer keys');
+      const blurb = $('blurb').value.trim() || `Grab your crayons and get ready for fun! Inside you'll find ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}, printed one per sheet so colors never bleed through.`;
+      for (const l of wrapC(blurb, `400 66px Poppins`, maxTW)) { g.fillText(l, safeL + maxTW / 2, yy + 66); yy += 96; }
+      const ded = $('dedication').value.trim();
+      if (ded) { yy += 60; for (const l of wrapC(ded, `italic 400 60px Poppins`, maxTW * 0.9)) { g.fillText(l, safeL + maxTW / 2, yy + 60); yy += 88; } }
+    }
+    // spine
+    g.fillStyle = bgCol; g.fillRect(spineX, 0, spineW, cv.height);
+    if ($('spineText').checked && finalPages >= 80) {
+      const room = spineW - px(0.0625) * 2;
+      let ss = Math.floor(room * 0.72); g.font = `700 ${ss}px Poppins`;
+      const spineTitle = title.toUpperCase();
+      const maxLen = cv.height - px(bleed + 0.5) * 2 - px(2.2);
+      while (g.measureText(spineTitle).width > maxLen && ss > 10) { ss--; g.font = `700 ${ss}px Poppins`; }
+      g.save(); g.translate(spineX + spineW / 2, cv.height / 2); g.rotate(Math.PI / 2);
+      g.fillStyle = txCol; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(spineTitle, -px(0.8), 0);
+      g.font = `400 ${Math.round(ss * 0.8)}px Poppins`; g.textAlign = 'right';
+      g.fillText(author.toUpperCase(), cv.height / 2 - px(bleed + 0.6), 0);
+      g.restore();
+    } else if (finalPages < 80) log('Spine text skipped: KDP allows spine text only on books with 80+ pages.');
+    // barcode box: 2 x 1.2 in, 0.25 in from trim, lower right of back cover
+    g.fillStyle = '#ffffff';
+    g.fillRect(panelW - px(0.25 + 2), cv.height - px(bleed + 0.25 + 1.2), px(2), px(1.2));
+    const jpg = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.95));
+    $('preview').src = URL.createObjectURL(jpg); $('preview').style.display = 'block';
+    const cdoc = await PDFDocument.create();
+    cdoc.setTitle(title + ' – cover'); cdoc.setAuthor(author);
+    const cimg = await cdoc.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+    const cp = cdoc.addPage([CW * PT, CH * PT]);
+    cp.drawImage(cimg, {x: 0, y: 0, width: CW * PT, height: CH * PT});
+    outCover = await cdoc.save();
+    log(`Cover done: ${CW.toFixed(3)} × ${CH.toFixed(3)} in, spine ${spine.toFixed(4)} in.`, 'ok');
+
+    outReport = `${title}\n${'='.repeat(title.length)}\nTrim ${TW} x ${TH} in, no bleed, black & white, ${$('paper').value} paper\nInterior pages: ${finalPages}\nInside margin: ${gutter} in, outside/top/bottom: ${OUTSIDE} in\nSpine: ${spine.toFixed(4)} in\nCover: ${CW.toFixed(4)} x ${CH.toFixed(4)} in\n\nPAGE MAP (blank backs not listed)\n${map.join('\n')}\n`;
+    $('stats').innerHTML = `<div><b>${finalPages}</b>pages</div><div><b>${spine.toFixed(3)}"</b>spine</div><div><b>${CW.toFixed(2)} × ${CH.toFixed(2)}"</b>cover</div><div><b>${gutter}"</b>inside margin</div>`;
+    ['dlInterior', 'dlCover', 'dlReport'].forEach(id => $(id).disabled = false);
+    log('All done. Download both PDFs and upload them to KDP.', 'ok');
+  } catch (e) {
+    console.error(e); log('Something went wrong: ' + e.message, 'bad');
+  } finally { $('build').disabled = false; }
+}
+const slug = () => ($('title').value.trim() || 'book').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '');
+function download(data, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+$('build').onclick = build;
+$('dlInterior').onclick = () => download(outInterior, slug() + '_KDP_Interior.pdf', 'application/pdf');
+$('dlCover').onclick = () => download(outCover, slug() + '_KDP_Cover.pdf', 'application/pdf');
+$('dlReport').onclick = () => download(outReport, slug() + '_page_map.txt', 'text/plain');
+</script>
+</body>
+</html>
