@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KDP Book Builder</title>
+<title>KDP Activity Book Machine</title>
+<script src="gate.js"></script>
+<meta name="claude:search" content="A browser tool for making Amazon KDP paperback activity and coloring books. It generates mazes, word searches and sudoku with answer keys, takes uploaded coloring pages and cover art, and builds a print-ready interior PDF and full-wrap cover PDF. Plain form layout with numbered steps.">
 <meta name="description" content="Turn approved coloring and activity pages into a print-ready Amazon KDP paperback interior and full-wrap cover. Runs entirely in your browser.">
 <style>
 @font-face{font-family:Poppins;src:url(Poppins-Regular.ttf)}
@@ -44,13 +46,20 @@ textarea{min-height:90px;resize:vertical}
 .stats b{display:block;font-size:20px}
 footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
 .colorrow{display:flex;gap:8px;align-items:center}
+.helper{margin-top:18px;border:2px solid var(--accent);border-radius:12px;padding:16px;background:var(--chip)}
+.helper h3{margin:0 0 8px;font-size:17px}
+.helper .steps{margin:0 0 12px;padding-left:22px;font-size:15px}
+.helper .steps li{margin-bottom:4px}
+.helper a{color:var(--accent)}
+#pzPreview{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
+#pzPreview img{width:100%;border:1px solid var(--line);border-radius:6px;background:#fff}
 .colorrow input[type=color]{width:44px;height:38px;border:1px solid var(--line);border-radius:8px;background:none}
 </style>
 </head>
 <body>
 <header>
-  <h1>KDP Book Builder</h1>
-  <p>Upload your approved coloring and activity pages and your cover art. Get a print-ready Amazon KDP paperback interior PDF and full-wrap cover PDF. Everything runs in your browser. Your files never leave your computer.</p>
+  <h1>KDP Activity Book Machine</h1>
+  <p>Make puzzles, add your coloring pages and cover art. Get a print-ready Amazon KDP paperback interior PDF and full-wrap cover PDF. Everything runs in your browser. Your files never leave your computer.</p>
 </header>
 <main>
 
@@ -87,24 +96,65 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
         <option value="0">All coloring first, then all activities</option>
       </select></div>
   </div>
-  <label class="check"><input type="checkbox" id="blankBacks" checked> Put a blank page behind every coloring and activity page (stops markers bleeding through)</label>
+  <label class="check"><input type="checkbox" id="blankBacks" checked> Put a blank page behind every coloring page (stops markers bleeding through)</label>
+  <label class="check"><input type="checkbox" id="blankBacksAct"> Put a blank page behind every puzzle and activity page too (most activity books print puzzles on both sides, which keeps the page count and print cost down)</label>
   <label class="check"><input type="checkbox" id="skipBacks"> My PDF files already include blank backs (every 2nd page is blank). Skip them so they don't double up.</label>
   <label class="check"><input type="checkbox" id="belongs" checked> Add a "This Book Belongs To" page</label>
 </section>
 
+<section id="puzzleMaker">
+  <h2><span class="n">3</span>Make your puzzles</h2>
+  <p class="hint">Make mazes, word searches and sudoku in seconds, each with an answer key. No AI and no account: the puzzles are built by code right here in your browser, and every one is different. Pick your trim size in step 2 first.</p>
+  <div class="grid">
+    <div><label for="pzType">Puzzle type</label>
+      <select id="pzType"><option value="maze">Maze</option><option value="wordsearch">Word search</option><option value="sudoku">Sudoku</option></select></div>
+    <div><label for="pzLevel">Difficulty</label>
+      <select id="pzLevel"><option value="easy">Easy (ages 4–7)</option><option value="medium" selected>Medium (ages 8–12)</option><option value="hard">Hard (teens and adults)</option></select></div>
+    <div><label for="pzCount">How many</label><input type="text" id="pzCount" value="10" inputmode="numeric"></div>
+    <div id="pzThemeWrap"><label for="pzTheme">Theme (goes in the page title)</label><input type="text" id="pzTheme" placeholder="Dinosaur"></div>
+  </div>
+  <div id="pzWordsWrap" style="margin-top:12px"><label for="pzWords">Words to hide (one per line or comma separated)</label>
+    <textarea id="pzWords">T-REX, FOSSIL, ROAR, BONES, EGG, CLAW, TAIL, JUNGLE, VOLCANO, RAPTOR, SWAMP, HERD, SCALES, TEETH, DIG, STOMP</textarea>
+    <p class="hint" style="margin:4px 0 0">Each puzzle uses some of your words at random, so a long list gives you more variety.</p></div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn" id="pzGen">Make puzzles</button>
+    <button class="btn ghost" id="pzAdd" disabled>Add to my book</button>
+  </div>
+  <div id="pzStatus" style="margin-top:10px;font-size:14px"></div>
+  <div id="pzPreview"></div>
+</section>
+
 <section>
-  <h2><span class="n">3</span>Interior pages</h2>
+  <h2><span class="n">4</span>Interior pages</h2>
   <p class="hint">PNG, JPG or PDF. Files are sorted by name (01, 02, 03…), and you can reorder them with the arrows. Use your approved artwork only. This tool never changes your art; it only sizes and places it.</p>
   <div class="grid">
     <div><label>Coloring pages</label><div class="drop" data-list="coloring"><strong>Drop files</strong> or click<br><small>images or PDFs</small></div><ul class="list" id="list-coloring"></ul></div>
     <div><label>Activity pages</label><div class="drop" data-list="activity"><strong>Drop files</strong> or click<br><small>puzzles, mazes, word searches…</small></div><ul class="list" id="list-activity"></ul></div>
     <div><label>Answer keys</label><div class="drop" data-list="keys"><strong>Drop files</strong> or click<br><small>go at the back of the book</small></div><ul class="list" id="list-keys"></ul></div>
   </div>
+  <div class="helper" id="cpHelp">
+    <h3>Don't have coloring pages? Make them free with AI</h3>
+    <ol class="steps">
+      <li>Type what you want on the page below and pick who it's for.</li>
+      <li>Click <b>Copy prompt</b>, open <a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a> (the free version works), paste it in and send. One page per message.</li>
+      <li>Download the picture. Repeat for each page you want.</li>
+      <li><b>Check every page</b> before you use it: no gray shading, no color, no words, no mistakes like extra fingers. If it's wrong, ask ChatGPT to fix it or try again.</li>
+      <li>Drop your pages in the <b>Coloring pages</b> box above. Use the ↑ ↓ arrows to put them in the order you want.</li>
+    </ol>
+    <div class="grid">
+      <div><label for="cpSubject">What's on the page?</label><input type="text" id="cpSubject" placeholder="an astronaut cat on the moon"></div>
+      <div><label for="cpAge">Who is it for?</label>
+        <select id="cpAge"><option value="young">Young kids (ages 3–6)</option><option value="kids" selected>Kids (ages 6–10)</option><option value="adult">Teens and adults</option></select></div>
+    </div>
+    <textarea id="cpOut" readonly style="margin-top:10px;min-height:100px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="cpCopy">Copy prompt</button><span id="cpMsg" class="hint" style="margin:0"></span></div>
+    <p class="hint" style="margin:10px 0 0">You don't need to worry about size or bleed: this tool fits every page and sets Amazon's margins for you. If ChatGPT says you've hit today's image limit, try Canva's free AI image tool or Ideogram with the same prompt. AI pictures can print a little soft; a free upscaler makes the lines sharper. On KDP, answer <b>Yes</b> to the AI-generated content question.</p>
+  </div>
 </section>
 
 <section>
-  <h2><span class="n">4</span>Cover</h2>
-  <p class="hint">Upload your approved front cover art. Taller-than-wide works best (for 8.5 × 11, about 2588 × 3375 px or bigger). For the back you can use your own back art or a solid color with your text.</p>
+  <h2><span class="n">5</span>Cover</h2>
+  <p class="hint">Upload your front cover picture. Taller-than-wide works best (for 8.5 × 11, about 2588 × 3375 px or bigger). The tool adds your title and name to it. For the back you can use your own picture or a solid color with your text.</p>
   <div class="grid">
     <div><label>Front cover art (required)</label><div class="drop" data-list="front"><strong>Drop image</strong> or click</div><ul class="list" id="list-front"></ul></div>
     <div><label>Back cover art (optional)</label><div class="drop" data-list="back"><strong>Drop image</strong> or click</div><ul class="list" id="list-back"></ul></div>
@@ -117,11 +167,27 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
     <div><label for="blurb">Back cover description</label><textarea id="blurb" placeholder="Leave blank and the builder writes an honest one from what's inside your book."></textarea></div>
     <div><label for="dedication">Dedication (optional)</label><textarea id="dedication" placeholder="For Jaxsen, may you always stay curious…"></textarea></div>
   </div>
+  <label class="check"><input type="checkbox" id="frontText" checked> Put my title, subtitle and name on the front cover for me (turn this off only if your cover picture already has them)</label>
   <label class="check"><input type="checkbox" id="spineText" checked> Put the title and author on the spine (only added when the book has 80+ pages, which is KDP's rule)</label>
+  <div class="helper" id="cvHelp">
+    <h3>Don't have a cover picture? Make one free with AI</h3>
+    <ol class="steps">
+      <li>Type your book's theme below.</li>
+      <li>Click <b>Copy prompt</b>, paste it into <a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a> and download the picture. It comes with no words on it, because AI often misspells them.</li>
+      <li>Drop it in the <b>Front cover art</b> box above. This tool adds your title, subtitle and name to it, spelled exactly as you typed them in step 1.</li>
+    </ol>
+    <div class="grid">
+      <div><label for="cvTheme">Book theme</label><input type="text" id="cvTheme" placeholder="outer space with planets, stars and a smiling rocket"></div>
+      <div><label for="cvAge">Who is it for?</label>
+        <select id="cvAge"><option value="kids" selected>Kids</option><option value="adult">Teens and adults</option></select></div>
+    </div>
+    <textarea id="cvOut" readonly style="margin-top:10px;min-height:80px"></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="cvCopy">Copy prompt</button><span id="cvMsg" class="hint" style="margin:0"></span></div>
+  </div>
 </section>
 
 <section>
-  <h2><span class="n">5</span>Build</h2>
+  <h2><span class="n">6</span>Build</h2>
   <div class="row">
     <button class="btn" id="build">Build my KDP files</button>
     <button class="btn ghost" id="dlInterior" disabled>Download interior PDF</button>
@@ -133,12 +199,54 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
   <img id="preview" alt="Cover preview">
 </section>
 
-<section>
-  <h2>Upload to KDP</h2>
-  <p class="hint" style="margin:0">In KDP choose: Paperback · your trim size · <b>No bleed</b> · <b>Black &amp; white interior</b> on the paper you picked here · Matte or Glossy cover. Upload the interior PDF as the manuscript and the cover PDF under "Upload a cover you already have". Answer <b>Yes</b> to the AI-generated content question if AI made any of the art or text. Check every page in KDP's Print Previewer before you publish. If you add or remove pages later, build again, because the spine width changes.</p>
+<section id="kdpGuide">
+  <h2><span class="n">7</span>Publish it on Amazon KDP</h2>
+  <p class="hint">You now have two files: your <b>interior PDF</b> (the inside of the book) and your <b>cover PDF</b> (the full wraparound cover). Here's exactly how to put them on Amazon. KDP is free to join.</p>
+  <div class="helper" style="margin-top:0">
+    <h3>Your book's settings (you'll type or pick these on KDP)</h3>
+    <ul class="steps" style="list-style:none;padding-left:0">
+      <li>Title: <b id="kTitle"></b></li>
+      <li>Subtitle: <b id="kSub"></b></li>
+      <li>Author: <b id="kAuthor"></b></li>
+      <li>Trim size: <b id="kTrim"></b> · Paper: <b id="kPaper"></b> · Bleed: <b>No bleed</b> · Interior: <b>Black &amp; white</b></li>
+    </ul>
+  </div>
+  <h3 style="margin:18px 0 6px">A. Get set up (first time only)</h3>
+  <ol class="steps">
+    <li>Go to <a href="https://kdp.amazon.com" target="_blank" rel="noopener">kdp.amazon.com</a> and sign in with your Amazon account, or create one.</li>
+    <li>Fill in your <b>tax information</b> and <b>bank account</b> under your account settings, so Amazon can pay you.</li>
+  </ol>
+  <h3 style="margin:18px 0 6px">B. Page 1: Paperback Details</h3>
+  <ol class="steps">
+    <li>On your Bookshelf, click <b>+ Create</b>, then <b>Create paperback</b>.</li>
+    <li>Type your <b>title, subtitle and author</b> exactly as shown in the box above. They must match what's printed in your book.</li>
+    <li>Write a <b>description</b>: what's inside, who it's for and why they'll love it.</li>
+    <li>Choose <b>I own the copyright</b>.</li>
+    <li>Add up to 7 <b>keywords</b> people would search, like "space activity book for kids ages 6-10".</li>
+    <li>Pick your <b>categories</b> (for example Children's Books → Activities, Crafts &amp; Games) and the reading age.</li>
+    <li>Click <b>Save and Continue</b>.</li>
+  </ol>
+  <h3 style="margin:18px 0 6px">C. Page 2: Paperback Content</h3>
+  <ol class="steps">
+    <li><b>ISBN:</b> choose <b>Get a free KDP ISBN</b>.</li>
+    <li><b>Print options:</b> Black &amp; white interior on the paper in the box above, your trim size, <b>No Bleed</b>, and a Matte or Glossy cover (either is fine).</li>
+    <li><b>Manuscript:</b> click Upload paperback manuscript and pick your <b>interior PDF</b>.</li>
+    <li><b>Book cover:</b> choose <b>Upload a cover you already have</b> and pick your <b>cover PDF</b>.</li>
+    <li><b>AI-generated content:</b> answer <b>Yes</b> if AI made any of your pictures or text, and say which.</li>
+    <li>Click <b>Launch Previewer</b> and look at every page. Fix anything here and build again if needed, then click <b>Approve</b>.</li>
+    <li>Click <b>Save and Continue</b>.</li>
+  </ol>
+  <h3 style="margin:18px 0 6px">D. Page 3: Paperback Rights &amp; Pricing</h3>
+  <ol class="steps">
+    <li>Choose <b>All territories</b>.</li>
+    <li>Type your <b>price</b>. KDP shows your royalty and the lowest price allowed as you type.</li>
+    <li>Optional: click <b>Request printed proof</b> to get a real copy for printing cost before it goes live.</li>
+    <li>Click <b>Publish your paperback</b>. Amazon reviews it, usually within 72 hours, and emails you when it's live.</li>
+  </ol>
+  <p class="hint" style="margin:12px 0 0">Good to know: if Amazon asks for a change, fix it here, click Build again and upload the new files. If you add or remove pages, always build again, because the spine width changes. KDP limits how many new books you can create each week, so space them out.</p>
 </section>
 </main>
-<footer>KDP Book Builder · Built By You Academy · Runs 100% in your browser · Fonts: Poppins (SIL Open Font License)</footer>
+<footer>KDP Activity Book Machine · Runs 100% in your browser · Fonts: Poppins (SIL Open Font License)</footer>
 
 <script src="pdf-lib.min.js"></script>
 <script src="fontkit.umd.min.js"></script>
@@ -164,7 +272,7 @@ function render(key) {
       }
     }
     const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Remove';
-    x.onclick = () => { lists[key].splice(i, 1); render(key); }; li.appendChild(x);
+    x.onclick = () => { const gone = lists[key].splice(i, 1)[0]; render(key); if (key === 'activity' && /^puzzle-/.test(gone.name) && window.rebuildPuzzleKeys) window.rebuildPuzzleKeys(); }; li.appendChild(x);
     ul.appendChild(li);
   });
 }
@@ -268,12 +376,13 @@ async function build() {
   ['dlInterior', 'dlCover', 'dlReport'].forEach(id => $(id).disabled = true);
   const title = $('title').value.trim(), subtitle = $('subtitle').value.trim(), author = $('author').value.trim(), year = $('year').value.trim();
   if (!title || !author) { log('Add a title and an author name first (step 1).', 'bad'); return; }
-  if (!lists.coloring.length && !lists.activity.length) { log('Add your interior pages first (step 3).', 'bad'); return; }
-  if (!lists.front.length) { log('Add your front cover art first (step 4).', 'bad'); return; }
+  if (!lists.coloring.length && !lists.activity.length) { log('Add your interior pages first (step 4).', 'bad'); return; }
+  if (!lists.front.length) { log('Add your front cover art first (step 5).', 'bad'); return; }
   $('build').disabled = true;
   try {
     const [TW, TH] = $('trim').value.split('x').map(Number);
-    const blank = $('blankBacks').checked, skipBacks = $('skipBacks').checked;
+    const blankC = $('blankBacks').checked, blankA = $('blankBacksAct').checked, skipBacks = $('skipBacks').checked;
+    const blankFor = kind => kind === 'Coloring' ? blankC : blankA;
     log('Reading your files…');
     const coloring = await expand(lists.coloring, skipBacks);
     const activity = await expand(lists.activity, skipBacks);
@@ -293,7 +402,7 @@ async function build() {
       }
     }
     const front = $('belongs').checked ? 4 : 2;
-    let pageCount = front + seq.length * (blank ? 2 : 1) + (keys.length ? 2 + keys.length : 0);
+    let pageCount = front + seq.reduce((n, [k]) => n + (blankFor(k) ? 2 : 1), 0) + (blankC !== blankA ? Math.ceil(seq.length / 2) : 0) + (keys.length ? 3 + keys.length : 0);
     if (pageCount % 2) pageCount++;
     if (pageCount < 24) pageCount = 24;
     const gutter = gutterFor(pageCount);
@@ -350,7 +459,7 @@ async function build() {
     center(p, author, B, 16, 1.4 * PT);
     map.push('p1   Title page');
     p = doc.addPage([W, H]);
-    const cr = [`${title}${subtitle ? ': ' + subtitle : ''}`, `Copyright © ${year} ${author}. All rights reserved.`, '', 'No part of this book may be reproduced, stored, or transmitted in any form or by any means without written permission from the author, except for brief quotations in reviews.', '', (blank ? 'Coloring pages are printed on one side only. ' : '') + (keys.length ? 'Answer keys are at the back of the book.' : '')];
+    const cr = [`${title}${subtitle ? ': ' + subtitle : ''}`, `Copyright © ${year} ${author}. All rights reserved.`, '', 'No part of this book may be reproduced, stored, or transmitted in any form or by any means without written permission from the author, except for brief quotations in reviews.', '', (blankC && coloring.length ? 'Coloring pages are printed on one side only. ' : '') + (keys.length ? 'Answer keys are at the back of the book.' : '')];
     y = 3.4 * PT;
     for (const para of cr) { if (!para) { y -= 10; continue; } for (const l of wrap(para, R, 10, W - (gutter + OUTSIDE + 1) * PT)) { p.drawText(l, {x: OUTSIDE * PT + 0.5 * PT, y, size: 10, font: R, color: black}); y -= 15; } }
     map.push('p2   Copyright page');
@@ -366,10 +475,11 @@ async function build() {
     // body
     for (let i = 0; i < seq.length; i++) {
       const [kind, u] = seq[i];
-      if (blank && doc.getPageCount() % 2 === 1) { blankPage(); }
+      const b = blankFor(kind);
+      if (b && doc.getPageCount() % 2 === 1) { blankPage(); }
       const pg = await place(u);
       map.push(`p${pg}   ${kind.padEnd(9)} ${u.name}`);
-      if (blank) blankPage();
+      if (b) blankPage();
       if (i % 5 === 4) { log(`Placed ${i + 1} of ${seq.length} pages…`); await tick(); }
     }
     // answer keys
@@ -413,6 +523,30 @@ async function build() {
     };
     const frontDpi = await cover(lists.front[0], frontX, cv.width - frontX);
     if (frontDpi < 280) log(`Front cover art is about ${Math.round(frontDpi)} DPI at print size. For a sharp cover use about ${Math.round(px(TW + bleed))} × ${cv.height} px or upscale it.`, 'warn');
+    if ($('frontText').checked) {
+      const fW = cv.width - frontX, safeX = frontX + px(0.5), safeW = fW - px(0.5 + bleed + 0.5);
+      const fitFont = (t, wt, start, maxw) => { let s = start; g.font = `${wt} ${s}px Poppins`; while (g.measureText(t).width > maxw && s > 40) { s -= 4; g.font = `${wt} ${s}px Poppins`; } return s; };
+      const wrapF = (t, wt, size, maxw) => { g.font = `${wt} ${size}px Poppins`; const out = []; let line = ''; for (const w of t.split(/\s+/)) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > maxw && line) { out.push(line); line = w; } else line = tt; } out.push(line); return out; };
+      // title band at the top
+      let ts = 210; const tl = () => wrapF(title.toUpperCase(), 700, ts, safeW);
+      while ((tl().length > 3 || tl().some(l => g.measureText(l).width > safeW)) && ts > 60) ts -= 6;
+      const lines = tl();
+      const ss = subtitle ? fitFont(subtitle, 400, Math.round(ts * 0.42), safeW) : 0;
+      const top = px(bleed + 0.35);
+      const bandH = px(0.3) + lines.length * ts * 1.12 + (subtitle ? ss * 1.6 : 0) + px(0.25);
+      g.save(); g.globalAlpha = 0.88; g.fillStyle = bgCol; g.fillRect(frontX, 0, fW, top + bandH); g.restore();
+      g.fillStyle = txCol; g.textAlign = 'center';
+      let ty = top + px(0.2);
+      g.font = `700 ${ts}px Poppins`;
+      for (const l of lines) { ty += ts; g.fillText(l, safeX + safeW / 2, ty); ty += ts * 0.12; }
+      if (subtitle) { g.font = `400 ${ss}px Poppins`; ty += ss * 1.3; g.fillText(subtitle, safeX + safeW / 2, ty); }
+      // author band at the bottom
+      const as = fitFont(author, 700, 90, safeW);
+      const ab = px(0.35) + as * 1.6;
+      g.save(); g.globalAlpha = 0.88; g.fillStyle = bgCol; g.fillRect(frontX, cv.height - ab - px(bleed), fW, ab + px(bleed)); g.restore();
+      g.fillStyle = txCol; g.font = `700 ${as}px Poppins`;
+      g.fillText(author, safeX + safeW / 2, cv.height - px(bleed) - ab / 2 + as * 0.35);
+    }
     if (lists.back.length) {
       const bd = await cover(lists.back[0], 0, panelW);
       if (bd < 280) log(`Back cover art is about ${Math.round(bd)} DPI at print size.`, 'warn');
@@ -426,10 +560,12 @@ async function build() {
       for (const l of wrapC(title, `700 ${hs}px Poppins`, maxTW)) { g.fillText(l, safeL + maxTW / 2, yy + hs); yy += hs * 1.2; }
       yy += 40;
       const parts = [];
-      if (coloring.length) parts.push(`${coloring.length} coloring pages`);
-      if (activity.length) parts.push(`${activity.length} activity pages`);
+      const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+      if (coloring.length) parts.push(pl(coloring.length, 'coloring page'));
+      if (activity.length) parts.push(pl(activity.length, coloring.length ? 'activity page' : 'puzzle and activity page'));
       if (keys.length) parts.push('answer keys');
-      const blurb = $('blurb').value.trim() || `Grab your crayons and get ready for fun! Inside you'll find ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}, printed one per sheet so colors never bleed through.`;
+      const opener = coloring.length ? 'Grab your crayons and get ready for fun!' : 'Grab a pencil and get ready for fun!';
+      const blurb = $('blurb').value.trim() || `${opener} Inside you'll find ${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')}.` + (coloring.length && $('blankBacks').checked ? ' Coloring pages are printed one per sheet so colors never bleed through.' : '');
       for (const l of wrapC(blurb, `400 66px Poppins`, maxTW)) { g.fillText(l, safeL + maxTW / 2, yy + 66); yy += 96; }
       const ded = $('dedication').value.trim();
       if (ded) { yy += 60; for (const l of wrapC(ded, `italic 400 60px Poppins`, maxTW * 0.9)) { g.fillText(l, safeL + maxTW / 2, yy + 60); yy += 88; } }
@@ -465,17 +601,76 @@ async function build() {
     outReport = `${title}\n${'='.repeat(title.length)}\nTrim ${TW} x ${TH} in, no bleed, black & white, ${$('paper').value} paper\nInterior pages: ${finalPages}\nInside margin: ${gutter} in, outside/top/bottom: ${OUTSIDE} in\nSpine: ${spine.toFixed(4)} in\nCover: ${CW.toFixed(4)} x ${CH.toFixed(4)} in\n\nPAGE MAP (blank backs not listed)\n${map.join('\n')}\n`;
     $('stats').innerHTML = `<div><b>${finalPages}</b>pages</div><div><b>${spine.toFixed(3)}"</b>spine</div><div><b>${CW.toFixed(2)} × ${CH.toFixed(2)}"</b>cover</div><div><b>${gutter}"</b>inside margin</div>`;
     ['dlInterior', 'dlCover', 'dlReport'].forEach(id => $(id).disabled = false);
-    log('All done. Download both PDFs and upload them to KDP.', 'ok');
+    log('All done. Download both PDFs, then follow step 7 below to put your book on Amazon.', 'ok');
   } catch (e) {
     console.error(e); log('Something went wrong: ' + e.message, 'bad');
   } finally { $('build').disabled = false; }
 }
 const slug = () => ($('title').value.trim() || 'book').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '');
-function download(data, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+async function download(data, name, type) {
+  const blob = new Blob([data], {type});
+  let dl = null;
+  try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch (e) { dl = null; }
+  if (dl) {
+    try { await dl.save({filename: name, data: blob}); } catch (e) { if (e && e.code !== 'declined') log('Could not save ' + name + ': ' + (e.message || e.code), 'bad'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
 $('build').onclick = build;
+window.addPuzzleFiles = acts => { lists.activity = lists.activity.concat(acts).sort(natural); render('activity'); };
+window.currentActivityNames = () => lists.activity.map(f => f.name);
+window.setPuzzleKeys = keys => { lists.keys = lists.keys.filter(f => !/^puzzle-key-/.test(f.name)).concat(keys).sort(natural); render('keys'); };
 $('dlInterior').onclick = () => download(outInterior, slug() + '_KDP_Interior.pdf', 'application/pdf');
 $('dlCover').onclick = () => download(outCover, slug() + '_KDP_Cover.pdf', 'application/pdf');
 $('dlReport').onclick = () => download(outReport, slug() + '_page_map.txt', 'text/plain');
 </script>
+<script>
+{
+  const STY = {
+    young: 'for young kids ages 3 to 6. Very thick, bold, clean outlines. Very simple shapes with big areas to color and very few small details.',
+    kids: 'for kids ages 6 to 10. Thick, clean, closed outlines. Simple shapes with large areas to color and a little fun detail.',
+    adult: 'for teens and adults. Fine, clean, closed lines with detailed, intricate patterns to color.'
+  };
+  const el = id => document.getElementById(id);
+  const make = () => {
+    const subj = el('cpSubject').value.trim() || '[describe the picture]';
+    el('cpOut').value = `Create a coloring book page of ${subj}, ${STY[el('cpAge').value]} Black and white line art only. Pure white background. No shading, no gray, no color, no text, no border or frame. Tall (portrait) orientation, with the drawing filling most of the page.`;
+  };
+  el('cpSubject').oninput = make; el('cpAge').onchange = make; make();
+  const makeCv = () => {
+    const th = el('cvTheme').value.trim() || '[your theme]';
+    const look = el('cvAge').value === 'kids' ? 'A bright, colorful, fun kids\' activity book cover' : 'A stylish, colorful activity book cover for teens and adults';
+    el('cvOut').value = `${look}. Theme: ${th}. Full color, cheerful and eye-catching. Tall portrait shape. Keep the top third and the bottom strip simple, with plain sky or background, so a title and author name can go there. No words, letters or numbers anywhere in the image.`;
+  };
+  el('cvTheme').oninput = makeCv; el('cvAge').onchange = makeCv; makeCv();
+  const copyFrom = (outId, msgId) => async () => {
+    try { await navigator.clipboard.writeText(el(outId).value); el(msgId).textContent = 'Copied. Paste it into ChatGPT.'; }
+    catch (e) { el(outId).focus(); el(outId).select(); el(msgId).textContent = 'Press Ctrl+C (or Cmd+C) to copy the selected prompt.'; }
+  };
+  el('cvCopy').onclick = copyFrom('cvOut', 'cvMsg');
+  el('cpCopy').onclick = async () => {
+    make();
+    try { await navigator.clipboard.writeText(el('cpOut').value); el('cpMsg').textContent = 'Copied. Paste it into ChatGPT.'; }
+    catch (e) { el('cpOut').focus(); el('cpOut').select(); el('cpMsg').textContent = 'Press Ctrl+C (or Cmd+C) to copy the selected prompt.'; }
+  };
+}
+</script>
+<script>
+{
+  const el = id => document.getElementById(id);
+  const fill = () => {
+    el('kTitle').textContent = el('title').value.trim() || '(type it in step 1)';
+    el('kSub').textContent = el('subtitle').value.trim() || '(none)';
+    el('kAuthor').textContent = el('author').value.trim() || '(type it in step 1)';
+    const t = el('trim'); el('kTrim').textContent = t.options[t.selectedIndex].text;
+    const p = el('paper'); el('kPaper').textContent = p.options[p.selectedIndex].text;
+  };
+  ['title', 'subtitle', 'author'].forEach(id => el(id).addEventListener('input', fill));
+  ['trim', 'paper'].forEach(id => el(id).addEventListener('change', fill));
+  fill();
+}
+</script>
+<script src="puzzles.js"></script>
 </body>
 </html>
